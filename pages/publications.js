@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import FormatQuoteIcon from '@mui/icons-material/FormatQuote';
 import SeoHead from '../components/SeoHead';
 import { readPublications } from '../utils/readPublications';
 import styles from '../styles/publications.module.css';
@@ -46,32 +47,33 @@ export default function PublicationsPage({ publications }) {
 			<ol className={styles.list}>
 				{publications.map((pub) => (
 					<li className={styles.publication} id={publicationAnchor(pub)} key={pub.title}>
-						<div className={styles.titleRow}>
-							<h2 className={styles.title}>
-								{pub.link ? (
-									<a href={pub.link} target="_blank" rel="noopener noreferrer">{pub.title}</a>
-								) : pub.title}
-							</h2>
+						<h2 className={styles.title}>
+							{pub.link ? (
+								<a href={pub.link} target="_blank" rel="noopener noreferrer">{pub.title}</a>
+							) : pub.title}
+						</h2>
+						<div className={styles.metadata}>
 							<span className={styles.year}>{pub.year}</span>
+							<div className={styles.authors}>{highlightName(pub.authors)}</div>
+							{pub.authorNote && <div className={styles.authorNote}>{pub.authorNote}</div>}
+							<div className={styles.venue}>{pub.venue}</div>
+							<details className={styles.citations}>
+								<summary className={styles.cite} aria-label={`Cite ${pub.title}`}>
+									<FormatQuoteIcon aria-hidden="true" />
+									<span>Cite</span>
+								</summary>
+								<div className={styles.panel}>
+									{pub.citations?.map((citation) => <BibTeX citation={citation} key={citation.key} />)}
+									{pub.citationNote && <p className={styles.note}>{pub.citationNote}</p>}
+									{pub.citationSource && (
+										<a href={pub.citationSource.url}>{pub.citationSource.label}</a>
+									)}
+									{!pub.citations?.length && !pub.citationNote && !pub.citationSource && (
+										<p className={styles.note}>BibTeX is unavailable for this item.</p>
+									)}
+								</div>
+							</details>
 						</div>
-						<div className={styles.authors}>{highlightName(pub.authors)}</div>
-						{pub.authorNote && <div className={styles.authorNote}>{pub.authorNote}</div>}
-						<div className={styles.venue}>{pub.venue}</div>
-						<details className={styles.citations}>
-							<summary className={styles.cite} aria-label={`Cite ${pub.title}`}>
-								<span aria-hidden="true">“</span> Cite
-							</summary>
-							<div className={styles.panel}>
-								{pub.citations?.map((citation) => <BibTeX citation={citation} key={citation.key} />)}
-								{pub.citationNote && <p className={styles.note}>{pub.citationNote}</p>}
-								{pub.citationSource && (
-									<a href={pub.citationSource.url}>{pub.citationSource.label}</a>
-								)}
-								{!pub.citations?.length && !pub.citationNote && !pub.citationSource && (
-									<p className={styles.note}>BibTeX is unavailable for this item.</p>
-								)}
-							</div>
-						</details>
 					</li>
 				))}
 			</ol>
