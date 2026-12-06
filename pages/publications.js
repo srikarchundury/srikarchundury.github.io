@@ -84,6 +84,7 @@ function BibTeX({ citation }) {
 	const fields = Object.entries(citation.fields).map(([name, value]) => `  ${name} = {${value}}`);
 	const bibtex = `@${citation.type}{${citation.key},\n${fields.join(',\n')}\n}\n`;
 	const downloadUrl = `data:application/x-bibtex;charset=utf-8,${encodeURIComponent(bibtex)}`;
+	const downloadName = `${citation.key.replace(/[^a-z0-9._-]+/gi, '-')}.bib`;
 
 	async function copyCitation() {
 		try {
@@ -97,10 +98,12 @@ function BibTeX({ citation }) {
 	return (
 		<div className={styles.version}>
 			<div className={styles.versionHeader}>
-				<h3>{citation.label}</h3>
+				<h3>
+					{citation.sourceUrl ? <a href={citation.sourceUrl}>{citation.label}</a> : citation.label}
+				</h3>
 				<div className={styles.actions}>
 					<button type="button" onClick={copyCitation}>Copy BibTeX</button>
-					<a href={downloadUrl} download={`${citation.key}.bib`}>Download .bib</a>
+					<a href={downloadUrl} download={downloadName}>Download .bib</a>
 				</div>
 			</div>
 			<pre className={styles.bibtex}><code>{bibtex}</code></pre>

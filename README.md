@@ -12,7 +12,8 @@ This is the personal website and portfolio of Srikar Chundury, built with Next.j
 
 Edit `json_data/publications.json` in `srikarchundury-site-data`. Each
 `citations` entry has a display `label`, a BibTeX `type` and `key`, and a
-`fields` object. Use separate entries for versions that should be cited
+`fields` object. An optional `sourceUrl` links the citation label to its source
+record. Use separate entries for versions that should be cited
 separately. Use `authorNote` for a contribution statement beside the byline.
 If a record is pending or a program link is all that is available,
 use `citationNote` or `citationSource` (with a `label` and `url`) respectively.
