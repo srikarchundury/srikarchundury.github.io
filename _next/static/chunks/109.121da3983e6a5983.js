@@ -1,0 +1,1 @@
+(()=>{"use strict";self.onmessage=e=>{let{id:t,buffer:r,key:n}=e.data,f=function(e){let t=arguments.length>1&&void 0!==arguments[1]?arguments[1]:"chundury",r=new Uint8Array(e),n=Array.from(t,e=>e.charCodeAt(0));for(let e=0;e<r.length;e++)r[e]^=n[e%n.length];return r.buffer}(r,n);self.postMessage({id:t,buffer:f},[f])}})(),_N_E={};
