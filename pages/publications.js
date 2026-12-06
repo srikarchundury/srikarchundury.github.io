@@ -1,72 +1,123 @@
+import { useState } from 'react';
 import SeoHead from '../components/SeoHead';
-import { useEffect, useState } from 'react';
-import CircularProgress from '@mui/material/CircularProgress';
-import { readJSON } from '../utils/readRaw';
-import { useLinks } from '../components/LinksContext';
-import { colors } from '../utils/colors';
-// import MainContainer from '../components/MainContainer';
-import { Box } from '@mui/material';
+import { readPublications } from '../utils/readPublications';
+import styles from '../styles/publications.module.css';
 
 const HIGHLIGHT_NAME = 'Srikar Chundury';
+const PUBLICATIONS_URL = 'https://srikarchundury.github.io/publications/';
 
-export default function PublicationsPage() {
-	const [publications, setPublications] = useState(null);
-	const { links } = useLinks();
+export async function getStaticProps() {
+	const publications = await readPublications();
+	return { props: { publications } };
+}
 
-	useEffect(() => {
-		if (!links?.data?.publications) return;
-		readJSON(links.data.publications)
-			.then(setPublications)
-			.catch(console.error);
-	}, [links]);
+export default function PublicationsPage({ publications }) {
+	const structuredData = {
+		'@context': 'https://schema.org',
+		'@type': 'ItemList',
+		name: 'Publications by Srikar Chundury',
+		itemListElement: publications.map((pub, index) => {
+			const doi = pub.citations?.find((citation) => citation.fields.doi)?.fields.doi;
+			return {
+				'@type': 'ListItem',
+				position: index + 1,
+				item: {
+					'@type': 'CreativeWork',
+					name: pub.title,
+					url: pub.link || `${PUBLICATIONS_URL}#${publicationAnchor(pub)}`,
+					identifier: doi,
+				},
+			};
+		}),
+	};
 
-		return (
-			<>
-				<SeoHead
-					title="Publications"
-					description="Peer-reviewed publications and research papers authored by Srikar Chundury."
-					path="/publications"
-				/>
-				<div>
-					<Box mb={2}>
-						<h1 style={{ fontSize: 'clamp(1.55rem, 1.35rem + 1vw, 2rem)', fontWeight: 700, letterSpacing: 0.3, color: colors.primary, fontFamily: 'serif', margin: 0 }}>Publications</h1>
-						<Box sx={{ width: 60, height: 4, background: colors.shadowBlue, borderRadius: 2, mt: 1, mb: 0.5 }} />
-					</Box>
-					{!publications ? (
-						<Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh', width: '100%' }}>
-							<CircularProgress />
-						</Box>
-					) : (
-						<ol style={{ paddingLeft: 0, margin: 0 }}>
-							{publications.map((pub, idx) => (
-								<li key={idx} style={{ marginBottom: 'clamp(14px, 2vw, 22px)', listStyle: 'none', borderLeft: `3px solid ${colors.shadowBlue}`, paddingLeft: 'clamp(12px, 1.8vw, 18px)' }}>
-									<Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.5 }}>
-										{pub.link ? (
-											<a href={pub.link} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 600, fontSize: 'clamp(0.98rem, 0.94rem + 0.35vw, 1.08rem)', color: colors.bodyText, fontFamily: 'serif', textDecoration: 'underline', textDecorationColor: colors.shadowBlue }}>
-												{pub.title}
-											</a>
-										) : (
-											<span style={{ fontWeight: 600, fontSize: 'clamp(0.98rem, 0.94rem + 0.35vw, 1.08rem)', color: colors.bodyText, fontFamily: 'serif' }}>{pub.title}</span>
-										)}
-										   <span style={{ marginLeft: 'auto', color: colors.subText, fontSize: '0.97em', fontStyle: 'italic' }}>{pub.year}</span>
-									</Box>
-									   <div style={{ fontSize: '0.97rem', color: colors.subText }}>{highlightName(pub.authors)}</div>
-									   <div style={{ fontSize: '0.97rem', color: colors.secondaryText, fontStyle: 'italic' }}>{pub.venue}</div>
-								</li>
-							))}
-						</ol>
-					)}
+	return (
+		<>
+			<SeoHead
+				title="Publications"
+				description="Research papers, preprints, and posters by Srikar Chundury, with BibTeX citations."
+				path="/publications/"
+			/>
+			<script
+				type="application/ld+json"
+				dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }}
+			/>
+			<h1 className={styles.heading}>Publications</h1>
+			<ol className={styles.list}>
+				{publications.map((pub) => (
+					<li className={styles.publication} id={publicationAnchor(pub)} key={pub.title}>
+						<div className={styles.titleRow}>
+							<h2 className={styles.title}>
+								{pub.link ? (
+									<a href={pub.link} target="_blank" rel="noopener noreferrer">{pub.title}</a>
+								) : pub.title}
+							</h2>
+							<span className={styles.year}>{pub.year}</span>
+						</div>
+						<div className={styles.authors}>{highlightName(pub.authors)}</div>
+						{pub.authorNote && <div className={styles.authorNote}>{pub.authorNote}</div>}
+						<div className={styles.venue}>{pub.venue}</div>
+						<details className={styles.citations}>
+							<summary className={styles.cite} aria-label={`Cite ${pub.title}`}>
+								<span aria-hidden="true">“</span> Cite
+							</summary>
+							<div className={styles.panel}>
+								{pub.citations?.map((citation) => <BibTeX citation={citation} key={citation.key} />)}
+								{pub.citationNote && <p className={styles.note}>{pub.citationNote}</p>}
+								{pub.citationSource && (
+									<a href={pub.citationSource.url}>{pub.citationSource.label}</a>
+								)}
+								{!pub.citations?.length && !pub.citationNote && !pub.citationSource && (
+									<p className={styles.note}>BibTeX is unavailable for this item.</p>
+								)}
+							</div>
+						</details>
+					</li>
+				))}
+			</ol>
+		</>
+	);
+}
+
+function BibTeX({ citation }) {
+	const [status, setStatus] = useState('');
+	const fields = Object.entries(citation.fields).map(([name, value]) => `  ${name} = {${value}}`);
+	const bibtex = `@${citation.type}{${citation.key},\n${fields.join(',\n')}\n}\n`;
+	const downloadUrl = `data:application/x-bibtex;charset=utf-8,${encodeURIComponent(bibtex)}`;
+
+	async function copyCitation() {
+		try {
+			await navigator.clipboard.writeText(bibtex);
+			setStatus('Copied');
+		} catch {
+			setStatus('Select the BibTeX text to copy it manually or download the file.');
+		}
+	}
+
+	return (
+		<div className={styles.version}>
+			<div className={styles.versionHeader}>
+				<h3>{citation.label}</h3>
+				<div className={styles.actions}>
+					<button type="button" onClick={copyCitation}>Copy BibTeX</button>
+					<a href={downloadUrl} download={`${citation.key}.bib`}>Download .bib</a>
 				</div>
-			</>
-		);
+			</div>
+			<pre className={styles.bibtex}><code>{bibtex}</code></pre>
+			<span className={styles.status} role="status">{status}</span>
+		</div>
+	);
+}
+
+function publicationAnchor(pub) {
+	return pub.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
 function highlightName(authors) {
 	const parts = authors.split(new RegExp(`(${HIGHLIGHT_NAME})`, 'gi'));
-	return parts.map((part, i) =>
+	return parts.map((part, index) =>
 		part.toLowerCase() === HIGHLIGHT_NAME.toLowerCase()
-				   ? <span key={i} style={{ fontWeight: 'bold', color: colors.highlight, background: colors.highlightBg, borderRadius: 3, padding: '0 2px' }}>{part}</span>
+			? <strong className={styles.name} key={index}>{part}</strong>
 			: part
 	);
 }
-

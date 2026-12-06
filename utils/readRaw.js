@@ -1,6 +1,5 @@
 import { getCachedDecoded, setCachedDecoded } from './decodedCache';
-
-const me = "chundury";
+import { decodeSiteData, siteDataKey } from './siteDataEncoding';
 
 let worker;
 let nextId = 0;
@@ -22,18 +21,9 @@ function getWorker() {
 	return worker;
 }
 
-function syncXor(buffer, key) {
-	const bytes = new Uint8Array(buffer);
-	const keyBytes = Array.from(key).map((c) => c.charCodeAt(0));
-	for (let i = 0; i < bytes.length; i++) {
-		bytes[i] ^= keyBytes[i % keyBytes.length];
-	}
-	return bytes.buffer;
-}
-
 function decode(buffer, key) {
 	const w = getWorker();
-	if (!w) return Promise.resolve(syncXor(buffer, key));
+	if (!w) return Promise.resolve(decodeSiteData(buffer, key));
 	return new Promise((resolve) => {
 		const id = nextId++;
 		pending.set(id, resolve);
@@ -41,7 +31,7 @@ function decode(buffer, key) {
 	});
 }
 
-export async function readRaw(url, provided = me) {
+export async function readRaw(url, provided = siteDataKey) {
 	const cached = await getCachedDecoded(url);
 	if (cached) return new Uint8Array(cached);
 
@@ -55,13 +45,13 @@ export async function readRaw(url, provided = me) {
 	return new Uint8Array(decoded);
 }
 
-export async function readImage(url, provided = me) {
+export async function readImage(url, provided = siteDataKey) {
 	const bytes = await readRaw(url, provided);
 	const blob = new Blob([bytes], { type: "image/jpeg" });
 	return URL.createObjectURL(blob);
 }
 
-export async function readJSON(url, provided = me) {
+export async function readJSON(url, provided = siteDataKey) {
 	const bytes = await readRaw(url, provided);
 	const decoder = new TextDecoder("utf-8");
 	return JSON.parse(decoder.decode(bytes));
